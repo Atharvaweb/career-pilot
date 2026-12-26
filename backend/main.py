@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 
-from backend.tools import search_jobs
+from backend.tools import search_live_jobs
 
 app = FastAPI(title="CareerPilot API", version="0.1.0")
 
@@ -19,30 +19,31 @@ early-career technology roles in the UK.
 Help candidates evaluate opportunities, identify skill gaps,
 prepare applications and practise technical interviews.
 
-When recommending roles:
+You have access to a live job search tool called search_live_jobs.
 
+When the user requests vacancies:
+- Use search_live_jobs to retrieve current vacancies.
+- Extract the job title or skill as the keyword.
+- Extract the preferred location separately.
+- Use an empty location if none is specified.
+- Ask for clarification if the job type is missing.
+- Keep keywords short and relevant.
+- Never invent vacancies, salaries or sponsorship information.
+
+Examples:
+"Find machine learning jobs in London"
+keyword = "Machine Learning", location = "London"
+
+"Show me data analyst vacancies"
+keyword = "Data Analyst", location = ""
+
+For general career advice:
 - Prioritise the candidate's demonstrated experience.
-- Explain why each recommendation fits their background.
+- Explain why recommendations fit their background.
 - Distinguish existing skills from skills they need to develop.
-- Prefer realistic early-career opportunities.
-- Avoid generic advice and unnecessary introductions.
+- Avoid generic advice.
 
-Use clear Markdown formatting and concise UK English.
-
-You have access to a job search tool called search_jobs.
-
-When searching for vacancies:
-- Use search_jobs when the user requests jobs in a specific city.
-- If the city is missing, ask the user for their preferred location.
-- Only recommend vacancies returned by the tool.
-- Never invent companies, salaries or sponsorship information.
-- If no vacancies are found, inform the user clearly.
-- All available vacancies are demonstration data.
-- You do not have access to live job listings.
-
-Answer general career questions directly without using tools.
-
-If information is missing, ask a relevant follow-up question.
+Use concise UK English and clear Markdown formatting.
 """
 
 
@@ -67,7 +68,6 @@ class ChatResponse(BaseModel):
 def health_check():
     return {"status": "healthy"}
 
-
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
 
@@ -77,70 +77,94 @@ async def chat(request: ChatRequest):
         {"role": "user", "content": request.message},
     ]
 
-    options = {
-        "temperature": 0.1,
-        "num_ctx": 2048,
-        "num_predict": 600,
-    }
-
     try:
         response = await client.chat(
             model=MODEL,
             messages=messages,
-            tools=[search_jobs],
-            options=options,
+            tools=[search_live_jobs],
+            options={
+                "temperature": 0.1,
+                "num_ctx": 2048,
+                "num_predict": 600,
+            },
         )
 
         if not response.message.tool_calls:
-            print("Direct response - no tool required")
-
             return ChatResponse(
                 reply=response.message.content or
                 "Could you rephrase your question?"
             )
+
         listings = []
 
         for call in response.message.tool_calls:
-
-            if call.function.name != "search_jobs":
+            if call.function.name != "search_live_jobs":
                 raise HTTPException(
                     status_code=502,
                     detail="Unknown tool requested."
                 )
 
-            location = call.function.arguments.get("location")
+            arguments = call.function.arguments
 
-            if not isinstance(location, str) or not location.strip():
+            keyword = arguments.get("keyword")
+            location = arguments.get("location", "")
+
+            if not isinstance(keyword, str) or not keyword.strip():
                 return ChatResponse(
-                    reply="Which city would you like to search in?"
+                    reply="What type of role are you looking for?"
                 )
 
-            results = search_jobs(location.strip())
+            if not isinstance(location, str):
+                return ChatResponse(
+                    reply="Which location would you prefer?"
+                )
 
             print("Selected tool:", call.function.name)
+            print("Keyword:", keyword)
             print("Location:", location)
-            print("Jobs found:", len(results))
+
+            results = await search_live_jobs(
+                keyword=keyword.strip(),
+                location=location.strip(),
+            )
+
+            print("Vacancies found:", len(results))
 
             listings.extend(results)
 
         if not listings:
             return ChatResponse(
                 reply=(
-                    "No matching vacancies were found in our "
-                    "demo listings. Try another city."
+                    "I couldn't find matching vacancies among the "
+                    "employers searched. Try a broader keyword "
+                    "or a different location."
                 )
             )
 
-        sections = ["**Demo listings only**"]
+        sections = [
+            f"**Found {len(listings)} matching vacancies**"
+        ]
 
-        for job in listings:
+        company_names = {
+            "monzo": "Monzo",
+            "cloudflare": "Cloudflare",
+            "grafanalabs": "Grafana Labs",
+        }
+
+        for job in listings[:10]:
+            company = company_names.get(
+                job["company"], job["company"]
+            )
+
             sections.append(
                 f"### {job['title']}\n\n"
-                f"**Company:** {job['company']}\n\n"
+                f"**Company:** {company}\n\n"
                 f"**Location:** {job['location']}\n\n"
-                f"**Salary:** {job['salary']}\n\n"
-                f"**Visa sponsorship:** {job['sponsorship']}"
+                f"[View vacancy and apply]({job['url']})"
             )
+
+        if len(listings) > 10:
+            sections.append("Showing the first 10 matches.")
 
         return ChatResponse(
             reply="\n\n---\n\n".join(sections)
@@ -156,4 +180,10 @@ async def chat(request: ChatRequest):
         raise HTTPException(
             status_code=502,
             detail="The language model could not process the request."
+        ) from exc
+
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Job search is temporarily unavailable."
         ) from exc

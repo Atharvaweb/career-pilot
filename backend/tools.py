@@ -1,3 +1,9 @@
+import httpx
+
+from backend.async_job_search import concurrent_search
+from backend.job_search import filter_by_location, filter_jobs
+
+
 JOBS = [
     {
         "title": "Applied AI Engineer",
@@ -34,4 +40,41 @@ def search_jobs(location: str) -> list[dict]:
     return [
         job for job in JOBS
         if job["location"].casefold() == city
+    ]
+
+async def search_live_jobs(
+    keyword: str,
+    location: str = "",
+) -> list[dict]:
+    """Search current employer vacancies by job title and location.
+
+    Args:
+        keyword: Job title or skill to search for.
+        location: Preferred city or location.
+    """
+
+    async with httpx.AsyncClient(timeout=20) as client:
+        results = await concurrent_search(client)
+
+    if all(batch is None for batch in results):
+        raise RuntimeError("All employer searches failed.")
+
+    jobs = [
+        job
+        for batch in results
+        if batch is not None
+        for job in batch
+    ]
+
+    matches = filter_jobs(jobs, [keyword])
+    matches = filter_by_location(matches, location)
+
+    return [
+        {
+            "title": job["title"],
+            "company": job["employer"],
+            "location": job["location"]["name"],
+            "url": job["absolute_url"],
+        }
+        for job in matches
     ]
