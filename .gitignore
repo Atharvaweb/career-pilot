@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+.vite/
+
+# Editor settings
+.vscode/
+.idea/
+
+# Local files
+*.log
+*.db
+*.sqlite3
+
+# Personal documents
+*.pdf
+*.docx
