@@ -5,6 +5,7 @@ from typing import Literal
 
 
 from backend.tools import search_live_jobs
+from backend.hybrid_classifier import get_sponsorship_details
 
 app = FastAPI(title="CareerPilot API", version="0.1.0")
 
@@ -151,20 +152,54 @@ async def chat(request: ChatRequest):
             "grafanalabs": "Grafana Labs",
         }
 
-        for job in listings[:10]:
+        sponsorship_labels = {
+            "Offered": "🟢 Sponsorship offered",
+            "Unavailable": "🔴 Sponsorship unavailable",
+            "Conditional": "🟠 Conditional sponsorship",
+            "Unconfirmed": "⚪ Sponsorship unconfirmed",
+        }
+
+        for job in listings[:5]:
             company = company_names.get(
                 job["company"], job["company"]
             )
 
-            sections.append(
+            sponsorship = await get_sponsorship_details(
+                company=job["company"],
+                job_id=job["id"],
+            )
+
+            status = sponsorship["status"]
+            evidence = sponsorship["evidence"]
+
+            print(
+                f"{company} | {job['title']} | "
+                f"{status} | {sponsorship['method']}"
+            )
+
+            label = sponsorship_labels[status]
+
+            if sponsorship["method"] == "error":
+                label = "⚪ Sponsorship check unavailable"
+
+            section = (
                 f"### {job['title']}\n\n"
                 f"**Company:** {company}\n\n"
                 f"**Location:** {job['location']}\n\n"
-                f"[View vacancy and apply]({job['url']})"
+                f"**{label}**\n\n"
             )
 
-        if len(listings) > 10:
-            sections.append("Showing the first 10 matches.")
+            if evidence:
+                section += f"> {evidence}\n\n"
+
+            section += f"[View vacancy and apply]({job['url']})"
+
+            sections.append(section)
+
+        if len(listings) > 5:
+            sections.append(
+                "Showing the first 5 matching vacancies."
+            )
 
         return ChatResponse(
             reply="\n\n---\n\n".join(sections)

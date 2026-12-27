@@ -71,6 +71,7 @@ async def search_live_jobs(
 
     return [
         {
+            "id": job["id"],
             "title": job["title"],
             "company": job["employer"],
             "location": job["location"]["name"],
