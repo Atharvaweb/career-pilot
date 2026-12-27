@@ -1,3 +1,4 @@
+import { TrackJob } from './Applications'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, CheckCircle2, CircleAlert, Loader2, Workflow } from 'lucide-react'
 
@@ -237,6 +238,7 @@ export default function AgentRun({
                   <p className="whitespace-pre-wrap leading-6">{job.cover_letter}</p>
                 </details>
               )}
+            <TrackJob job={job} />
             </article>
           ))}
         </div>

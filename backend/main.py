@@ -24,6 +24,8 @@ from backend.recommendations import router as recommendations_router
 
 from backend.agent_stream import router as stream_router
 
+from backend.applications import router as applications_router
+
 app = FastAPI(title="CareerPilot API", version="0.1.0")
 initialise_database()
 client = AsyncClient(host="http://localhost:11434")
@@ -415,3 +417,5 @@ app.include_router(recommendations_router)
 
 
 app.include_router(stream_router)
+
+app.include_router(applications_router)

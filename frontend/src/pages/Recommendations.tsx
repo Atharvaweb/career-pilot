@@ -1,3 +1,4 @@
+import { TrackJob } from './Applications'
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
@@ -268,6 +269,7 @@ export default function Recommendations() {
                   </blockquote>
                 </details>
               )}
+            <TrackJob job={job} />
             </article>
           )
         })}
