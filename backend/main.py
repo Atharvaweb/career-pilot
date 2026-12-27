@@ -22,6 +22,8 @@ from backend.hybrid_classifier import get_sponsorship_details
 
 from backend.recommendations import router as recommendations_router
 
+from backend.agent_stream import router as stream_router
+
 app = FastAPI(title="CareerPilot API", version="0.1.0")
 initialise_database()
 client = AsyncClient(host="http://localhost:11434")
@@ -410,3 +412,6 @@ def remove_candidate_profile():
 
 
 app.include_router(recommendations_router)
+
+
+app.include_router(stream_router)

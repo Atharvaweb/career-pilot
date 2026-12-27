@@ -1,3 +1,4 @@
+import AgentRun from './AgentRun'
 import { useState } from 'react'
 import { sendMessage, type ChatMessage } from '../lib/api'
 import ReactMarkdown from 'react-markdown'
@@ -92,6 +93,8 @@ export default function Overview() {
             <ArrowUp size={19} />
           </button>
         </div>
+
+        <AgentRun question={prompt} disabled={isLoading} />
 
         {isLoading && (
           <div
