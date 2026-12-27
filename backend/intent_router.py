@@ -1,0 +1,127 @@
+from typing import Literal
+import re
+from ollama import AsyncClient
+from pydantic import BaseModel
+
+
+class Intent(BaseModel):
+    intent: Literal[
+        "sponsored_jobs",
+        "recommendations",
+        "profile_summary",
+        "live_search",
+        "general",
+    ]
+
+
+client = AsyncClient(host="http://localhost:11434")
+
+def rule_based_intent(question: str) -> str | None:
+    text = question.casefold()
+
+    search = re.search(
+        r"\b(find|search|show|list|fetch|discover)\b",
+        text,
+    )
+
+    vacancy = re.search(
+        r"\b(jobs?|roles?|positions?|vacancies|openings?)\b",
+        text,
+    )
+
+    sponsorship = re.search(
+        r"\b(sponsor|sponsored|sponsorship|skilled worker)\b",
+        text,
+    )
+
+    personalised = re.search(
+        r"\b(my cv|my experience|my profile|my skills)\b",
+        text,
+    )
+
+    if search and vacancy:
+        if sponsorship:
+            return "sponsored_jobs"
+
+        if personalised:
+            return "recommendations"
+
+        return "live_search"
+
+    return None
+async def classify_intent(question: str) -> str:
+    rule_intent = rule_based_intent(question)
+
+    if rule_intent:
+        print("Routing method: Rules")
+        return rule_intent
+
+    print("Routing method: LLM")
+    instructions = """
+    Classify the user's request into exactly one category.
+
+    sponsored_jobs:
+    Requests for vacancies offering visa sponsorship.
+
+    recommendations:
+    Requests for suitable jobs or career opportunities
+    based on the candidate's profile.
+
+    profile_summary:
+    Questions about the candidate's education,
+    employment, projects or technical skills.
+    
+    Lve_search:
+    Requests to search for vacancies with a specific
+    job title, keyword or location, without sponsorship
+    requirements.
+
+    Examples:
+    Find Python developer jobs in London.
+    Show me Data Analyst vacancies in Bristol.
+
+    general:
+    Other questions, explanations and career advice.
+
+    Classify the request without answering it.
+    """
+
+    response = await client.chat(
+        model="llama3.2:3b",
+        messages=[
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": question},
+        ],
+        format=Intent.model_json_schema(),
+        options={
+            "temperature": 0,
+            "num_ctx": 2048,
+            "num_predict": 60,
+        },
+    )
+
+    result = Intent.model_validate_json(
+        response.message.content or ""
+    )
+
+    return result.intent
+
+if __name__ == "__main__":
+    import asyncio
+
+    async def main():
+        questions = [
+            "Find me jobs offering visa sponsorship.",
+            "Which jobs match my experience?",
+            "What technical skills do I have?",
+            "Explain the difference between RAG and fine-tuning.",
+            "Which companies are willing to sponsor my work visa?",
+        ]
+
+        for question in questions:
+            intent = await classify_intent(question)
+
+            print(f"\nQuestion: {question}")
+            print(f"Intent: {intent}")
+
+    asyncio.run(main())

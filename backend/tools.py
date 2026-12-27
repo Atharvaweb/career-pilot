@@ -1,5 +1,5 @@
 import httpx
-
+from backend.job_processing import get_location
 from backend.async_job_search import concurrent_search
 from backend.job_search import filter_by_location, filter_jobs
 
@@ -67,14 +67,19 @@ async def search_live_jobs(
     ]
 
     matches = filter_jobs(jobs, [keyword])
-    matches = filter_by_location(matches, location)
+
+    if location.strip():
+        matches = [
+            job for job in matches
+            if location.strip().casefold() in get_location(job).casefold()
+        ]
 
     return [
         {
             "id": job["id"],
             "title": job["title"],
             "company": job["employer"],
-            "location": job["location"]["name"],
+            "location": get_location(job),
             "url": job["absolute_url"],
         }
         for job in matches

@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from ollama import AsyncClient, ResponseError
 from pydantic import BaseModel, Field
 from typing import Literal
+from backend.career_agent import agent
 import json
 import re
 import pymupdf
@@ -121,9 +122,30 @@ def is_job_search(message: str) -> bool:
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
+    try:
+        result = await agent.ainvoke({
+            "question": request.message
+        })
+
+    except (ConnectionError, ResponseError, ValueError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to process the request."
+        ) from exc
+
+    intent = result["intent"]
+
+    print("LangGraph route:", intent)
+
+    if intent in {
+        "sponsored_jobs",
+        "recommendations",
+    }:
+        return ChatResponse(reply=result["response"])
+
 
     saved_profile = get_profile()
-    print("Job search intent:", is_job_search(request.message))
+    
 
     user_message = request.message
 
@@ -151,7 +173,7 @@ async def chat(request: ChatRequest):
         response = await client.chat(
             model=MODEL,
             messages=messages,
-            tools=[search_live_jobs] if is_job_search(request.message) else None,
+            tools=[search_live_jobs] if intent == "live_search" else None,
             options={
                 "temperature": 0.1,
                 "num_ctx": 4096,
@@ -160,6 +182,13 @@ async def chat(request: ChatRequest):
         )
 
         if not response.message.tool_calls:
+            if intent == "live_search":
+                return ChatResponse(
+                    reply=(
+                        "I couldn't execute the live job search. "
+                        "Please specify a job title and location."
+                    )
+                )
             return ChatResponse(
                 reply=response.message.content or
                 "Could you rephrase your question?"
@@ -292,11 +321,11 @@ async def chat(request: ChatRequest):
             detail="Job search is temporarily unavailable."
         ) from exc
 
-@app.post("/cv/upload")
-async def upload_cv(file: UploadFile = File(...)):
+    @app.post("/cv/upload")
+    async def upload_cv(file: UploadFile = File(...)):
 
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
+        if not file.filename or not file.filename.lower().endswith(".pdf"):
+            raise HTTPException(
             status_code=400,
             detail="Please upload a PDF file."
         )
@@ -344,6 +373,7 @@ async def upload_cv(file: UploadFile = File(...)):
         filename=file.filename,
         profile=profile.model_dump(),
     )
+
     return {
         "filename": file.filename,
         "total_pages": result["total_pages"],
@@ -351,6 +381,7 @@ async def upload_cv(file: UploadFile = File(...)):
         "character_count": result["character_count"],
         "profile": profile.model_dump(),
     }
+
 
 @app.get("/profile")
 def read_candidate_profile():
