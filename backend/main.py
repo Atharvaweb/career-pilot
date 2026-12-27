@@ -19,6 +19,8 @@ from backend.cv_analyser import analyse_cv
 from backend.tools import search_live_jobs
 from backend.hybrid_classifier import get_sponsorship_details
 
+from backend.recommendations import router as recommendations_router
+
 app = FastAPI(title="CareerPilot API", version="0.1.0")
 initialise_database()
 client = AsyncClient(host="http://localhost:11434")
@@ -374,3 +376,6 @@ def remove_candidate_profile():
         )
 
     return {"message": "Candidate profile deleted."}
+
+
+app.include_router(recommendations_router)

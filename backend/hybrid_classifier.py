@@ -1,6 +1,6 @@
 import asyncio
 import httpx
-
+import re
 from ollama import ResponseError
 from pydantic import ValidationError
 
@@ -23,16 +23,57 @@ SPONSORSHIP_KEYWORDS = (
     "work authorization",
 )
 
-
 def extract_relevant_lines(description: str) -> list[str]:
-    return [
-        line.strip()
-        for line in description.splitlines()
-        if any(
-            keyword in line.casefold()
+    irrelevant_contexts = (
+        "export license",
+        "export licence",
+        "export control",
+        "event sponsorship",
+        "educational sponsorship",
+        "marketing sponsorship",
+    )
+
+    immigration_terms = (
+        "visa",
+        "skilled worker",
+        "immigration",
+        "work permit",
+        "right to work",
+    )
+
+    relevant = []
+
+    sentences = re.split(
+        r"(?<=[.!?])\s+|\n+",
+        description,
+    )
+
+    for sentence in sentences:
+        sentence = sentence.strip()
+        text = sentence.casefold()
+
+        if not any(
+            keyword in text
             for keyword in SPONSORSHIP_KEYWORDS
+        ):
+            continue
+
+        unrelated = any(
+            term in text
+            for term in irrelevant_contexts
         )
-    ]
+
+        visa_related = any(
+            term in text
+            for term in immigration_terms
+        )
+
+        if unrelated and not visa_related:
+            continue
+
+        relevant.append(sentence)
+
+    return relevant
 
 
 async def analyse_sponsorship(description: str) -> dict:
