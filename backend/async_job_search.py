@@ -19,7 +19,10 @@ async def fetch_jobs(
     url = f"https://boards-api.greenhouse.io/v1/boards/{company}/jobs"
 
     try:
-        response = await client.get(url)
+        response = await client.get(
+    url,
+    params={"content": "true"},
+)
         response.raise_for_status()
 
         jobs = response.json()["jobs"]
