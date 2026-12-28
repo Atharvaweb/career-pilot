@@ -52,6 +52,15 @@ def extract_relevant_lines(description: str) -> list[str]:
         sentence = sentence.strip()
         text = sentence.casefold()
 
+        text = re.sub(
+            r"\bsponsor(?:s|ed|ing|ship\s+of)?\s+"
+            r"(?:(?:the|a|an|our|local|community|charity|sporting|tech)\s+)*"
+            r"(?:events?|conferences?|meetups?|hackathons?|festivals?)\b"
+            r"|\b(?:events?|conferences?|meetups?|hackathons?|festivals?)\s+sponsorship\b",
+            " ",
+            text,
+        )
+
         if not any(
             keyword in text
             for keyword in SPONSORSHIP_KEYWORDS

@@ -39,12 +39,29 @@ def rule_based_intent(question: str) -> str | None:
         text,
     )
 
-    if search and vacancy:
+    matches = re.search(
+        r"\bmy\s+(?:(?:top|best|recommended)\s+)?"
+        r"(?:job\s+)?(?:matches|recommendations)\b",
+        text,
+    )
+
+    fit = re.search(
+        r"\b(?:match(?:es|ing)?|fits?|suits?|"
+        r"recommend\w*|based on|align\w*)\b",
+        text,
+    )
+
+    if matches or (
+        vacancy and personalised and (search or fit)
+    ):
         if sponsorship:
             return "sponsored_jobs"
 
-        if personalised:
-            return "recommendations"
+        return "recommendations"
+
+    if search and vacancy:
+        if sponsorship:
+            return "sponsored_jobs"
 
         return "live_search"
 
@@ -71,7 +88,7 @@ async def classify_intent(question: str) -> str:
     Questions about the candidate's education,
     employment, projects or technical skills.
     
-    Lve_search:
+    live_search:
     Requests to search for vacancies with a specific
     job title, keyword or location, without sponsorship
     requirements.
