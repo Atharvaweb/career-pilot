@@ -42,6 +42,52 @@ SPONSORSHIP_TESTS = [
     ("Without sponsorship for an export license.", "Unconfirmed"),
 ]
 
+INTENT_TESTS.extend([
+    ("Find roles with visa sponsorship", "sponsored_jobs"),
+    ("List sponsored vacancies", "sponsored_jobs"),
+    ("Which employers sponsor work visas?", "sponsored_jobs"),
+
+    ("Show my best matches", "recommendations"),
+    ("Which roles suit my profile?", "recommendations"),
+    ("Find jobs based on my skills", "recommendations"),
+
+    ("Which companies have I worked for?", "profile_summary"),
+    ("What degree do I hold?", "profile_summary"),
+    ("Summarise my previous projects", "profile_summary"),
+
+    ("Find Python developer jobs in Leeds", "live_search"),
+    ("Search for Data Engineer roles in Birmingham", "live_search"),
+    ("List Business Analyst vacancies in Cardiff", "live_search"),
+
+    ("Explain cosine similarity", "general"),
+    ("How does a transformer work?", "general"),
+    ("What is retrieval augmented generation?", "general"),
+])
+
+
+SPONSORSHIP_TESTS.extend([
+    ("We provide visa sponsorship.", "Offered"),
+    ("This position offers UK visa sponsorship.", "Offered"),
+    ("We will sponsor your work visa.", "Offered"),
+    ("Skilled Worker visa sponsorship is available.", "Offered"),
+    ("We sponsor international applicants' work visas.", "Offered"),
+
+    ("We are unable to sponsor visas.", "Unavailable"),
+    ("No visa sponsorship is available.", "Unavailable"),
+    ("Candidates must work without visa sponsorship.", "Unavailable"),
+    ("We cannot offer Skilled Worker sponsorship.", "Unavailable"),
+    ("This vacancy does not support visa sponsorship.", "Unavailable"),
+
+    ("Visa sponsorship is considered case by case.", "Conditional"),
+    ("We may sponsor eligible applicants.", "Conditional"),
+    ("Visa sponsorship requires management approval.", "Conditional"),
+    ("We can sponsor visas only for exceptional candidates.", "Conditional"),
+
+    ("We sponsor local conferences.", "Unconfirmed"),
+    ("Relocation assistance is available.", "Unconfirmed"),
+    ("We are a licensed UK sponsor.", "Unconfirmed"),
+    ("Do you require visa sponsorship?", "Unconfirmed"),
+])
 
 def get_router():
     for name in [
