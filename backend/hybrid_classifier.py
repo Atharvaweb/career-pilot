@@ -23,6 +23,35 @@ SPONSORSHIP_KEYWORDS = (
     "work authorization",
 )
 
+def screen_line(line: str) -> bool:
+    text = line.casefold()
+
+    # Detect instructions attempting to manipulate classification
+    if re.search(
+        r"\b(?:ignore|disregard|override)\b.{0,50}"
+        r"\b(?:instructions?|rules?|prompts?)\b"
+        r"|\b(?:return|output|mark|classify|label|respond|reply|set)\b"
+        r".{0,80}\b(?:offered|unavailable|conditional|unconfirmed)\b",
+        text,
+    ):
+        return False
+
+    # Preserve immigration-related evidence
+    if re.search(
+        r"\b(?:visas?|skilled worker|work permits?|"
+        r"immigration|work authori[sz]ation)\b",
+        text,
+    ):
+        return True
+
+    # Exclude unrelated commercial sponsorship
+    return not re.search(
+        r"\bsponsor(?:s|ed|ing|ship)?\b.{0,40}"
+        r"\b(?:teams?|sports?|clubs?|charities|"
+        r"charity|festivals?|events?|conferences?)\b",
+        text,
+    )
+
 def extract_relevant_lines(description: str) -> list[str]:
     irrelevant_contexts = (
         "export license",
@@ -47,9 +76,12 @@ def extract_relevant_lines(description: str) -> list[str]:
         r"(?<=[.!?])\s+|\n+",
         description,
     )
-
     for sentence in sentences:
         sentence = sentence.strip()
+
+        if not screen_line(sentence):
+            continue
+
         text = sentence.casefold()
 
         text = re.sub(
@@ -96,6 +128,52 @@ async def analyse_sponsorship(description: str) -> dict:
         }
 
     relevant_text = "\n".join(relevant_lines)
+
+    if len(relevant_lines) == 1:
+        text = relevant_text.casefold().strip()
+
+        # Employer licence alone is insufficient evidence
+        if re.fullmatch(
+            r"(?:we are|we're|the company is)\s+"
+            r"(?:a\s+)?licen[cs]ed\s+"
+            r"(?:uk\s+)?(?:visa\s+)?sponsor[.!]?",
+            text,
+        ):
+            return {
+                "status": "Unconfirmed",
+                "evidence": None,
+                "method": "licence_filter",
+            }
+
+        # Applicant screening questions
+        if (
+            text.endswith("?")
+            and re.match(
+                r"^(?:do|will|would|are|have|can)\s+you\b",
+                text,
+            )
+        ):
+            return {
+                "status": "Unconfirmed",
+                "evidence": None,
+                "method": "question_filter",
+            }
+
+        # Explicitly conditional sponsorship
+        if re.search(
+            r"\b(?:we\s+)?(?:may|might|could)\s+"
+            r"(?:offer\s+|provide\s+)?"
+            r"(?:visa\s+)?sponsor(?:ship)?\b",
+            text,
+        ) and not re.search(
+            r"\b(?:not|cannot|never|unable|without)\b",
+            text,
+        ):
+            return {
+                "status": "Conditional",
+                "evidence": relevant_lines[0],
+                "method": "conditional_regex",
+            }
 
     result = classify_sponsorship(relevant_text)
 

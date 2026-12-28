@@ -74,7 +74,25 @@ def refine_plan(
                 re.IGNORECASE,
             )
         )
+    # A CV comparison alone does not request skill gap analysis
+    comparison_only = re.search(
+        r"\bcompare\b.*?\b(?:against|with|to)\s+"
+        r"my\s+(?:cv|resume|profile)\s*[.!?]*$",
+        question,
+        re.IGNORECASE,
+    )
 
+    gap_requested = re.search(
+        r"\b(?:skill gaps?|skills gaps?|missing skills?|"
+        r"skills? i lack|weaknesses|gaps?|"
+        r"areas for improvement)\b",
+        question,
+        re.IGNORECASE,
+    )
+
+    if comparison_only and not gap_requested:
+        plan.analyse_skill_gaps = False
+        
     if plan.generate_cover_letter or plan.analyse_skill_gaps:
         plan.compare_cv = True
 

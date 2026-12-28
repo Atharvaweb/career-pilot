@@ -55,11 +55,17 @@ async def verify_sponsorship(state: AgentState):
             job["id"],
         )
 
-        if result["status"] == "Offered":
+        evidence = result.get("evidence")
+
+        if (
+            result.get("status") == "Offered"
+            and isinstance(evidence, str)
+            and evidence.strip()
+        ):
             sponsored.append({
                 **job,
-                "sponsorship": result["status"],
-                "evidence": result["evidence"],
+                "sponsorship": "Offered",
+                "evidence": evidence.strip(),
             })
 
     print("Explicit sponsorship matches:", len(sponsored))

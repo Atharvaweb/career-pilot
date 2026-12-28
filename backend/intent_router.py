@@ -19,6 +19,17 @@ client = AsyncClient(host="http://localhost:11434")
 def rule_based_intent(question: str) -> str | None:
     text = question.casefold()
 
+    if re.fullmatch(
+        r"(?:summari[sz]e|describe|show|list|review|"
+        r"tell me about)\s+my\s+"
+        r"(?:(?:previous|past|technical|academic|personal)\s+)?"
+        r"(?:projects?|education|qualifications?|"
+        r"employment history|work experience|technical skills)"
+        r"[.!?]*",
+        text.strip(),
+    ):
+        return "profile_summary"
+
     search = re.search(
         r"\b(find|search|show|list|fetch|discover)\b",
         text,
