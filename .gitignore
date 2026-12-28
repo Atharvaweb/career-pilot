@@ -26,3 +26,12 @@ dist/
 # Personal documents
 *.pdf
 *.docx
+# Local database sidecars and private key files
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3-*
+*.pem
+*.pfx
+*.key
+*.p12
