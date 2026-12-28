@@ -419,3 +419,6 @@ app.include_router(recommendations_router)
 app.include_router(stream_router)
 
 app.include_router(applications_router)
+
+from backend.discovery import router as discovery_router
+app.include_router(discovery_router)

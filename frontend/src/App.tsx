@@ -1,3 +1,4 @@
+import Automations from './pages/Automations'
 import Applications from './pages/Applications'
 import { useState } from 'react'
 import Sidebar from './components/Sidebar'
@@ -21,6 +22,8 @@ export default function App() {
         </div>
         {activePage === 'Applications' ? (
           <Applications />
+        ) : activePage === 'Automations' ? (
+          <Automations />
         ) : activePage === 'Overview' ? null : (
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">

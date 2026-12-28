@@ -83,6 +83,28 @@ export default function Recommendations() {
     return () => controller.abort()
   }, [])
 
+  // Re-read the local cache without starting another ranking job.
+  useEffect(() => {
+    if (busy || loading) return
+    const controller = new AbortController()
+    async function syncCache() {
+      if (document.hidden) return
+      try {
+        const data = await requestJobs(false, controller.signal)
+        if (!controller.signal.aborted) {
+          setResults(data)
+        }
+      } catch { /* Keep the current results during a backend restart. */ }
+    }
+    const timer = window.setInterval(syncCache, 15000)
+    window.addEventListener('focus', syncCache)
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+      window.removeEventListener('focus', syncCache)
+    }
+  }, [busy, loading])
+
   async function refresh() {
     setBusy(true)
     setError('')
