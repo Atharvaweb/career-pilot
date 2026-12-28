@@ -3,7 +3,7 @@ import httpx
 import re
 from ollama import ResponseError
 from pydantic import ValidationError
-
+from collections import OrderedDict
 from backend.llm_classifier import classify_with_llm
 from backend.sponsorship import (
     classify_sponsorship,
@@ -11,6 +11,9 @@ from backend.sponsorship import (
     fetch_job_details,
 )
 
+CACHE_LIMIT = 128
+
+sponsorship_cache = OrderedDict()
 
 SPONSORSHIP_KEYWORDS = (
     "sponsor",
@@ -117,7 +120,7 @@ def extract_relevant_lines(description: str) -> list[str]:
     return relevant
 
 
-async def analyse_sponsorship(description: str) -> dict:
+async def _analyse_sponsorship(description: str) -> dict:
     relevant_lines = extract_relevant_lines(description)
 
     if not relevant_lines:
@@ -181,6 +184,27 @@ async def analyse_sponsorship(description: str) -> dict:
         return result
 
     return await classify_with_llm(relevant_text)
+
+async def analyse_sponsorship(description: str) -> dict:
+    key = description
+
+    if key in sponsorship_cache:
+        sponsorship_cache.move_to_end(key)
+        print("Sponsorship cache: HIT")
+        return sponsorship_cache[key].copy()
+
+    print("Sponsorship cache: MISS")
+
+    result = await _analyse_sponsorship(description)
+
+    if result.get("method") != "error":
+        sponsorship_cache[key] = result.copy()
+        sponsorship_cache.move_to_end(key)
+
+        if len(sponsorship_cache) > CACHE_LIMIT:
+            sponsorship_cache.popitem(last=False)
+
+    return result
 
 async def get_sponsorship_details(
     company: str,
