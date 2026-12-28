@@ -1,3 +1,4 @@
+import { preferences, field } from './Workspace'
 import { TrackJob } from './Applications'
 import { useEffect, useState } from 'react'
 import {
@@ -59,7 +60,10 @@ const badge: Record<string, string> = {
   Unavailable: 'text-rose-300 bg-rose-500/10',
 }
 
-export default function Recommendations() {
+export default function Recommendations({discover = false}: {discover?: boolean}) {
+  const [query, setQuery] = useState('')
+  const [city, setCity] = useState(() => preferences().city)
+  const [offered, setOffered] = useState(() => preferences().offered)
   const [results, setResults] = useState<Results>({ jobs: [], updated: null })
   const [saved, setSaved] = useState(readSaved)
   const [savedOnly, setSavedOnly] = useState(false)
@@ -131,7 +135,12 @@ export default function Recommendations() {
   }
 
   const { jobs, updated } = results
-  const visible = savedOnly ? saved.map((s) => jobs.find((j) => j.url === s.url) ?? s) : jobs
+  const source = savedOnly ? saved.map((s) => jobs.find((j) => j.url === s.url) ?? s) : jobs
+  const visible = discover ? source.filter(job =>
+    [job.title,job.company,...job.skills].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    && job.location.toLowerCase().includes(city.trim().toLowerCase())
+    && (!offered || job.status === 'Offered')
+  ) : source
   const stats = [
     {
       label: 'Ranked jobs',
@@ -156,7 +165,17 @@ export default function Recommendations() {
 
   return (
     <>
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+       {discover ? <section className="space-y-4 rounded-2xl border border-white/10 bg-[#121419] p-5">
+        <div className="flex flex-wrap gap-3">
+          <input type="search" aria-label="Role, employer or skill" className={field+' min-w-0 flex-1'} placeholder="Role, employer or skill" value={query} onChange={e=>setQuery(e.target.value)} />
+          <input type="search" aria-label="Location" className={field} placeholder="Location" value={city} onChange={e=>setCity(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={offered} onChange={e=>setOffered(e.target.checked)} />Sponsorship offered</label>
+          <button className="text-violet-300" onClick={()=>{setQuery(''); setCity(''); setOffered(false)}}>Clear filters</button>
+          <span role="status" className="ml-auto text-zinc-400">{visible.length} of {source.length} roles</span>
+        </div>
+      </section> : <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, colour }) => (
           <div key={label} className="rounded-xl border border-white/10 bg-[#121419] p-5">
             <div className="flex items-center justify-between gap-2 text-sm text-zinc-400">
@@ -168,8 +187,8 @@ export default function Recommendations() {
             </p>
           </div>
         ))}
-      </section>
-      <section className="space-y-4">
+      </section>}
+      <section className="mt-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Recommended opportunities</h2>
@@ -213,7 +232,7 @@ export default function Recommendations() {
         )}
         {!visible.length && !loading && !busy && !error && (
           <p className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-zinc-400">
-            {savedOnly
+            {discover && source.length ? 'No matches. Try clearing your filters.' : savedOnly
               ? 'Bookmark a job to see it here.'
               : updated
                 ? 'No vacancies passed the location and seniority filters.'

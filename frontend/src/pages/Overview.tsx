@@ -7,7 +7,9 @@ import Recommendations from './Recommendations'
 
 const suggestions = ['Find sponsored AI roles', 'Review my CV', 'Prepare for an interview']
 
-export default function Overview() {
+export default function Overview({page, revision}: {page: string; revision: number}) {
+  const assistant = page === 'Assistant'
+  const discover = page === 'Discover'
   const [prompt, setPrompt] = useState('')
   const [message, setMessage] = useState('')
   const [history, setHistory] = useState<ChatMessage[]>([])
@@ -44,20 +46,31 @@ export default function Overview() {
     <div className="mx-auto max-w-6xl space-y-8">
       <header>
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">Welcome back, Atharva</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{assistant ? 'Assistant' : discover ? 'Discover' : 'Welcome back, Atharva'}</h1>
         </div>
 
         <p className="mt-2 text-sm text-zinc-400">
-          Here's what's happening with your job search.
+          {assistant ? 'Ask about your CV or run a job search. Your last two exchanges are shown below.' : discover ? 'Filter your ranked shortlist and bookmarks. Use Assistant for a new live search.' : "Here's what's happening with your job search."}
         </p>
       </header>
 
-      <section className="rounded-2xl border border-violet-400/20 bg-[#121419] p-5">
+      <section hidden={discover} className="rounded-2xl border border-violet-400/20 bg-[#121419] p-5">
         <div className="mb-4 flex items-center gap-2">
           <Sparkles size={18} className="text-violet-400" />
           <span className="text-sm font-medium">Ask CareerPilot</span>
         </div>
 
+         {assistant && history.length > 0 && (
+          <div className="mb-5 space-y-4">
+            {history.map((m,i) => (
+              <div key={i} className={m.role === 'user' ? 'ml-auto max-w-[90%] rounded-xl bg-violet-500/10 p-4' : 'rounded-xl bg-white/5 p-4'}>
+                <p className="mb-2 text-xs font-semibold text-violet-300">{m.role === 'user' ? 'You' : 'CareerPilot'}</p>
+                <div className="text-sm leading-7 [&_a]:text-violet-300 [&_p]:mb-2 [&_li]:ml-4 [&_ul]:list-disc"><ReactMarkdown>{m.content}</ReactMarkdown></div>
+              </div>
+            ))}
+            <button disabled={isLoading} className="text-xs text-zinc-400 hover:text-white" onClick={() => { setHistory([]); setMessage(''); setError('') }}>Clear chat</button>
+          </div>
+        )}
         <textarea
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
@@ -112,7 +125,7 @@ export default function Overview() {
           </p>
         )}
 
-        {message && (
+        {!assistant && message && (
           <div className="mt-6 border-t border-white/10 pt-5">
             <div className="mb-3 flex items-center gap-2">
               <Sparkles size={16} className="text-violet-400" />
@@ -144,7 +157,7 @@ export default function Overview() {
         )}
       </section>
 
-      <Recommendations />
+      <div hidden={assistant} className="space-y-8"><Recommendations key={revision} discover={discover} /></div>
     </div>
   )
 }
