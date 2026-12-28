@@ -4,6 +4,47 @@ A local job-search assistant for early-career technology roles in the UK. Career
 
 **Python · FastAPI · LangGraph · Ollama · SQLite · React · TypeScript**
 
+## Product tour
+
+In this local run, CareerPilot ranked ten vacancies from two employers. One listing explicitly offered sponsorship. The figures below are snapshots from the demo and may change as vacancies close.
+
+![CareerPilot dashboard showing the agent prompt, ten ranked roles and one explicit sponsorship match](docs/images/overview.png)
+
+<details>
+<summary><strong>Explore the workflow in five screenshots</strong></summary>
+
+### 1. Filter the shortlist
+
+Search by role, employer, skill or location. Select **Sponsorship offered** to narrow the list to explicit offers.
+
+![Discover page with keyword and location filters, a sponsorship checkbox and ranked roles](docs/images/search.png)
+
+### 2. Compare a vacancy with the CV
+
+For this analyst role, the agent matched Python and SQL. It flagged Airflow and dbt for review because the extracted profile lacked evidence for them. A missing CV mention does not establish a missing skill.
+
+![Data Analyst comparison showing matched requirements, possible gaps and the draft review control](docs/images/skills.png)
+
+### 3. Review a draft
+
+The analyst application is awaiting review. The second draft has been approved locally and can still be reopened for editing. The candidate records submission separately.
+
+![Application tracker showing one draft and one approved letter with separate review and submission controls](docs/images/applications.png)
+
+### 4. Schedule the next search
+
+The daily refresh found the same ten links as the manual run, so it reported zero new matches.
+
+![Automation schedule with completed daily and manual discovery runs](docs/images/discovery.png)
+
+### 5. Check the activity history
+
+The timeline brings draft edits, approvals and discovery runs together in chronological order, newest first.
+
+![Activity timeline showing saved drafts, edits, approval and completed searches](docs/images/activity.png)
+
+</details>
+
 ## Try a search
 
 Upload a text-based PDF in **Documents**, check the extracted profile, then open **Assistant** and select **Run agent** with a request like this.
