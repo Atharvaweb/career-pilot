@@ -13,6 +13,41 @@ export default function App() {
   const [revision, revise] = useState(0)
   const refresh = () => revise(v => v + 1)
 
+  const [name, setName] = useState('')
+  const [profileVersion, bumpProfile] = useState(0)
+
+  function profileChanged() {
+    setName('')
+    bumpProfile(v => v + 1)
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadName() {
+      try {
+        const res = await fetch('/api/profile', {
+          signal: controller.signal,
+          cache: 'no-store'
+        })
+
+        if (res.status === 404) return
+        if (!res.ok) throw new Error('Profile request failed')
+
+        const value = (await res.json())?.profile?.name
+
+        if (!controller.signal.aborted && typeof value === 'string') {
+          setName(value.trim())
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.warn(error)
+      }
+    }
+
+    void loadName()
+    return () => controller.abort()
+  }, [profileVersion])
+
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -27,7 +62,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <Sidebar
+      <Sidebar name={name}
         activePage={activePage}
         onNavigate={setActivePage}
       />
@@ -39,7 +74,7 @@ export default function App() {
         <div className="mx-auto w-full max-w-6xl">
 
           <div hidden={!dashboard}>
-            <Overview page={activePage} revision={revision} />
+            <Overview key={profileVersion} name={name} page={activePage} revision={revision} />
           </div>
 
           {activePage === 'Applications' ? (
@@ -66,7 +101,7 @@ export default function App() {
               </header>
 
               {activePage === 'Documents' && (
-                <Documents refresh={refresh} />
+                <Documents refresh={profileChanged} />
               )}
 
               {activePage === 'Activity' && <Activity />}

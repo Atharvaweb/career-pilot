@@ -21,14 +21,21 @@ const navigation = [
 ]
 
 type SidebarProps = {
+  name: string
   activePage: string
   onNavigate: (page: string) => void
 }
 
 export default function Sidebar({
+  name,
   activePage,
   onNavigate,
 }: SidebarProps) {
+  const parts = name.split(/\s+/)
+  const initials = name
+    ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+    : 'CP'
+
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-white/10 bg-[#101216]">
 
@@ -73,14 +80,14 @@ export default function Sidebar({
         </button>
 
         <div className="flex items-center gap-3 px-2">
-          <div className="flex h-9 w-9 items-center justify-center
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center
             rounded-full bg-violet-500/20 text-sm font-medium
             text-violet-300">
-            AC
+            {initials}
           </div>
 
-          <div>
-            <p className="text-sm font-medium">Atharva Chavan</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium" title={name}>{name || 'Your profile'}</p>
             <p className="text-xs text-zinc-500">
               Personal workspace
             </p>

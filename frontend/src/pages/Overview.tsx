@@ -7,7 +7,7 @@ import Recommendations from './Recommendations'
 
 const suggestions = ['Find sponsored AI roles', 'Review my CV', 'Prepare for an interview']
 
-export default function Overview({page, revision}: {page: string; revision: number}) {
+export default function Overview({name, page, revision}: {name: string; page: string; revision: number}) {
   const assistant = page === 'Assistant'
   const discover = page === 'Discover'
   const [prompt, setPrompt] = useState('')
@@ -46,7 +46,7 @@ export default function Overview({page, revision}: {page: string; revision: numb
     <div className="mx-auto max-w-6xl space-y-8">
       <header>
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">{assistant ? 'Assistant' : discover ? 'Discover' : 'Welcome back, Atharva'}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{assistant ? 'Assistant' : discover ? 'Discover' : name ? 'Welcome back, ' + name.split(/\s+/)[0] : 'Welcome to CareerPilot'}</h1>
         </div>
 
         <p className="mt-2 text-sm text-zinc-400">
